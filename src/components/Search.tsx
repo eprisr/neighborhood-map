@@ -30,7 +30,7 @@ const ICONS = {
 	search: SearchIcon,
 }
 
-export default function SearchBar({ isMobile }: { isMobile: boolean }) {
+export default function Search({ isMobile }: { isMobile: boolean }) {
 	const { origin, setOrigin, venues, reveal, locate } = useSearch()
 	const [text, setText] = useState('')
 	const [open, setOpen] = useState(false)

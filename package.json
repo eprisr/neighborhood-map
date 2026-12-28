@@ -13,8 +13,7 @@
 		"@mui/material": "^9.4.0",
 		"@vis.gl/react-google-maps": "^1.9.0",
 		"react": "^19.2.8",
-		"react-dom": "^19.2.8",
-		"sweetalert2": "^11.12.3"
+		"react-dom": "^19.2.8"
 	},
 	"scripts": {
 		"start": "vite",

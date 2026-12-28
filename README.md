@@ -16,13 +16,14 @@ Set these in `.env.local`, or in the Vercel project settings:
 | Variable | Used for |
 | --- | --- |
 | `FOURSQUARE_API_KEY` | Location search (server-side only) |
-| `VITE_GOOGLE_MAPS_API_KEY_DEMO` | Google Maps. Without it an illustrated map is shown |
+| `VITE_GOOGLE_MAPS_API_KEY_DEMO` | Google Maps. Without it an error message is shown in place of the map |
 | `VITE_MAP_ID_DEMO` | Google Maps cloud style |
 | `FOURSQUARE_EXTRA_FIELDS` | Optional, e.g. `hours,photos,attributes`. Adds open/closed pins, the Open now and Drive-thru filters, and photos where data exists. Foursquare may bill these at a higher rate |
 | `VITE_DEMO` | Optional. `true` always uses sample data |
 
 `/api/places` is a Vercel function, so run `npx vercel dev` for live data locally.
-With `npm start` alone, open `/?demo` to preview the UI with sample data and no keys.
+With `npm start` alone, open `/?demo` to preview the UI with sample data and no
+Foursquare key.
 
 The app asks for the visitor's location on load (HTTPS or localhost only) and starts
 in Charlotte, NC otherwise.

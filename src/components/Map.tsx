@@ -1,21 +1,15 @@
-import { ReactNode, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
 	AdvancedMarker,
-	APILoadingStatus,
-	APIProvider,
 	Map,
-	useApiLoadingStatus,
 	useMap,
 } from '@vis.gl/react-google-maps'
 import { Add, ChevronRight, Fullscreen, GpsFixed, Remove } from '@mui/icons-material'
 import { useSearch } from '../SearchContext'
 import { Venue } from '../types'
-import { DEMO } from '../utils/demoData'
 import { formatMiles, STATUS_LABEL } from '../utils/venues'
 import CupPin, { Legend } from './CupPin'
-import SketchMap from './SketchMap'
 
-const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY_DEMO
 const MAP_ID = import.meta.env.VITE_MAP_ID_DEMO
 
 const MIN_ZOOM = 3
@@ -55,7 +49,7 @@ interface LayerProps {
 	onPick: (venue: Venue) => void
 }
 
-function GoogleLayer({ zoom, setZoom, onPick }: LayerProps) {
+function MapLayer({ zoom, setZoom, onPick }: LayerProps) {
 	const map = useMap()
 	const { center, visible, selected, usingLocation } = useSearch()
 
@@ -94,32 +88,7 @@ function GoogleLayer({ zoom, setZoom, onPick }: LayerProps) {
 	)
 }
 
-/** Shows the fallback when Google rejects the key or cannot be reached. */
-function WithFallback({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
-	const status = useApiLoadingStatus()
-	const [rejected, setRejected] = useState(false)
-
-	// Google reports a bad key only through this global, after the script has loaded.
-	useEffect(() => {
-		const w = window as { gm_authFailure?: () => void }
-		const previous = w.gm_authFailure
-		w.gm_authFailure = () => {
-			previous?.()
-			setRejected(true)
-		}
-		return () => {
-			w.gm_authFailure = previous
-		}
-	}, [])
-
-	const failed =
-		rejected ||
-		status === APILoadingStatus.FAILED ||
-		status === APILoadingStatus.AUTH_FAILURE
-	return failed ? fallback : children
-}
-
-export default function MapPanel({ isMobile }: { isMobile: boolean }) {
+export default function GoogleMap({ isMobile }: { isMobile: boolean }) {
 	const s = useSearch()
 	const panel = useRef<HTMLElement>(null)
 	const [zoom, setZoom] = useState(() => zoomForRadius(s.radius))
@@ -143,25 +112,9 @@ export default function MapPanel({ isMobile }: { isMobile: boolean }) {
 		else panel.current?.requestFullscreen?.().catch(() => {})
 	}
 
-	const layer = { zoom, setZoom, onPick }
-	const sketch = (
-		<SketchMap
-			{...layer}
-			renderMarker={(v) => <Marker venue={v} selected={s.selected?.id === v.id} />}
-		/>
-	)
-
 	return (
 		<section className="map" ref={panel} aria-label="Map of locations">
-			{MAPS_API_KEY && !DEMO ? (
-				<APIProvider apiKey={MAPS_API_KEY}>
-					<WithFallback fallback={sketch}>
-						<GoogleLayer {...layer} />
-					</WithFallback>
-				</APIProvider>
-			) : (
-				sketch
-			)}
+			<MapLayer zoom={zoom} setZoom={setZoom} onPick={onPick} />
 			{s.hoursKnown && <Legend />}
 			{!isMobile && (
 				<button
