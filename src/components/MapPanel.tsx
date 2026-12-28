@@ -33,7 +33,10 @@ function Marker({ venue, selected }: { venue: Venue; selected: boolean }) {
 					<span>
 						<strong>{venue.name}</strong>
 						<small>
-							{[formatMiles(venue.miles), STATUS_LABEL[venue.status]]
+							{[
+								formatMiles(venue.miles),
+								venue.status !== 'unknown' && STATUS_LABEL[venue.status],
+							]
 								.filter(Boolean)
 								.join(' · ')}
 						</small>
@@ -54,7 +57,7 @@ interface LayerProps {
 
 function GoogleLayer({ zoom, setZoom, onPick }: LayerProps) {
 	const map = useMap()
-	const { center, visible, selected } = useSearch()
+	const { center, visible, selected, usingLocation } = useSearch()
 
 	useEffect(() => map?.panTo(center), [map, center])
 	useEffect(() => {
@@ -72,6 +75,11 @@ function GoogleLayer({ zoom, setZoom, onPick }: LayerProps) {
 			gestureHandling="greedy"
 			disableDefaultUI
 			clickableIcons={false}>
+			{usingLocation && (
+				<AdvancedMarker position={center} title="You are here">
+					<span className="you" />
+				</AdvancedMarker>
+			)}
 			{visible.map((v) => (
 				<AdvancedMarker
 					key={v.id}
@@ -154,7 +162,7 @@ export default function MapPanel({ isMobile }: { isMobile: boolean }) {
 			) : (
 				sketch
 			)}
-			{!isMobile && <Legend />}
+			{s.hoursKnown && <Legend />}
 			{!isMobile && (
 				<button
 					className="map-btn fullscreen"
@@ -167,6 +175,7 @@ export default function MapPanel({ isMobile }: { isMobile: boolean }) {
 				<button
 					className="map-btn round"
 					aria-label="Use my location"
+					disabled={s.locating}
 					onClick={s.locate}>
 					<GpsFixed />
 				</button>

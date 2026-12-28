@@ -7,13 +7,13 @@ export type Origin =
 
 export type VenueStatus = 'open' | 'closed' | 'unknown'
 
-export type Popular = { name: string; image: string }
-
 export type Venue = {
 	id: string
 	name: string
 	position: LatLng
 	address: string
+	/** Foursquare's label, e.g. "Smoothie Shop". */
+	category: string
 	/** Miles from the search origin. */
 	miles: number | null
 	status: VenueStatus
@@ -21,12 +21,10 @@ export type Venue = {
 	hoursText: string
 	/** undefined = we have no data either way. */
 	driveThru?: boolean
-	inStock?: boolean
 	website?: string
 	tel?: string
 	photos: string[]
 	thumb: string
-	popular: Popular[]
 }
 
 export type Suggestion = {

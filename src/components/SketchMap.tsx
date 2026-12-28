@@ -62,7 +62,7 @@ interface SketchMapProps {
 }
 
 export default function SketchMap({ zoom, onPick, renderMarker }: SketchMapProps) {
-	const { center: origin, visible, selected } = useSearch()
+	const { center: origin, visible, selected, usingLocation } = useSearch()
 	const box = useRef<HTMLDivElement>(null)
 	const [size, setSize] = useState({ w: 0, h: 0 })
 	const [center, setCenter] = useState(origin)
@@ -138,6 +138,13 @@ export default function SketchMap({ zoom, onPick, renderMarker }: SketchMapProps
 					)
 				})}
 			</svg>
+			{usingLocation && (
+				<span
+					className="you"
+					title="You are here"
+					style={{ position: 'absolute', left: at(origin).x, top: at(origin).y }}
+				/>
+			)}
 			{visible.map((v) => {
 				const p = at(v.position)
 				const isSelected = selected?.id === v.id

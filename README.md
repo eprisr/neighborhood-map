@@ -18,15 +18,17 @@ Set these in `.env.local`, or in the Vercel project settings:
 | `FOURSQUARE_API_KEY` | Location search (server-side only) |
 | `VITE_GOOGLE_MAPS_API_KEY_DEMO` | Google Maps. Without it an illustrated map is shown |
 | `VITE_MAP_ID_DEMO` | Google Maps cloud style |
-| `FOURSQUARE_EXTRA_FIELDS` | Optional, e.g. `hours,photos,attributes`. Enables open/closed pins, the Open now and Drive-thru filters, and photos where data exists. Foursquare may bill these at a higher rate |
+| `FOURSQUARE_EXTRA_FIELDS` | Optional, e.g. `hours,photos,attributes`. Adds open/closed pins, the Open now and Drive-thru filters, and photos where data exists. Foursquare may bill these at a higher rate |
 | `VITE_DEMO` | Optional. `true` always uses sample data |
 
 `/api/places` is a Vercel function, so run `npx vercel dev` for live data locally.
 With `npm start` alone, open `/?demo` to preview the UI with sample data and no keys.
 
-There is no live inventory source yet: "Still in stock?" only gives a real answer in
-demo mode, and otherwise suggests calling. To connect one, set `inStock` in
-`src/utils/venues.ts`.
+The app asks for the visitor's location on load (HTTPS or localhost only) and starts
+in Charlotte, NC otherwise.
+
+`api/places.js` narrows results to smoothie shops and juice bars. Adjust
+`isSmoothiePlace` there to widen or tighten what counts.
 
 # RESOURCES
 - Map Setup

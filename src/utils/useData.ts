@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { LatLng, Origin, Venue } from '../types'
-import { MAX_RADIUS_METERS, originParams, toVenue } from './venues'
+import { CURRENT_LOCATION, MAX_RADIUS_METERS, originParams, toVenue } from './venues'
 import { CHARLOTTE, DEMO, demoInstitutions, demoPlaces } from './demoData'
 
 const hasPosition = (r: any) =>
@@ -21,7 +21,7 @@ async function searchPlaces(params: Record<string, string>, signal: AbortSignal)
 }
 
 /** Smoothie venues around an origin, nearest first. */
-export function useVenues(origin: Origin) {
+export function useVenues(origin: Origin, ready: boolean) {
 	const [venues, setVenues] = useState<Venue[]>([])
 	const [center, setCenter] = useState<LatLng>(CHARLOTTE)
 	const [loading, setLoading] = useState(true)
@@ -29,6 +29,7 @@ export function useVenues(origin: Origin) {
 	const [attempt, setAttempt] = useState(0)
 
 	useEffect(() => {
+		if (!ready) return
 		const controller = new AbortController()
 		setLoading(true)
 		setError('')
@@ -38,7 +39,6 @@ export function useVenues(origin: Origin) {
 			? Promise.resolve({ results: demoPlaces(origin) } as any)
 			: searchPlaces(
 					{
-						query: 'smoothie',
 						...originParams(origin),
 						...(point && { radius: String(MAX_RADIUS_METERS) }),
 					},
@@ -54,7 +54,8 @@ export function useVenues(origin: Origin) {
 					point ?? (hasPosition(c) ? { lat: c.latitude, lng: c.longitude } : null)
 				const next: Venue[] = raw.map((r: any, i: number) => toVenue(r, i, from))
 				setVenues(next)
-				if (from) setCenter(from)
+				if (DEMO && origin.label === CURRENT_LOCATION) setCenter(CHARLOTTE)
+				else if (from) setCenter(from)
 				else if (DEMO) setCenter(CHARLOTTE)
 				else if (next[0]) setCenter(next[0].position)
 				setLoading(false)
@@ -72,7 +73,7 @@ export function useVenues(origin: Origin) {
 			})
 
 		return () => controller.abort()
-	}, [origin, attempt])
+	}, [origin, attempt, ready])
 
 	return { venues, center, loading, error, retry: () => setAttempt((n) => n + 1) }
 }
@@ -95,7 +96,7 @@ export function usePlaceSuggestions(text: string, origin: Origin) {
 						? demoInstitutions(query)
 						: (
 								await searchPlaces(
-									{ query, ...originParams(origin), limit: '4' },
+									{ query, ...originParams(origin) },
 									controller.signal,
 								)
 							).results

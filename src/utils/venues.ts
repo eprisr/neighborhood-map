@@ -8,6 +8,8 @@ import peach from '../assets/thumb-peach.webp'
 const THUMBS = [strawberry, mango, berry, green, peach]
 const METERS_PER_MILE = 1609.344
 
+export const CURRENT_LOCATION = 'Current location'
+
 export const RADIUS_OPTIONS = [5, 10, 25, 50]
 export const MAX_RADIUS_METERS = Math.round(50 * METERS_PER_MILE)
 
@@ -73,6 +75,7 @@ export function toVenue(raw: any, index: number, from: LatLng | null): Venue {
 		address:
 			loc.formatted_address ??
 			[loc.address, loc.locality, loc.region].filter(Boolean).join(', '),
+		category: raw.categories?.[0]?.name ?? '',
 		miles:
 			typeof raw.distance === 'number'
 				? raw.distance / METERS_PER_MILE
@@ -84,14 +87,12 @@ export function toVenue(raw: any, index: number, from: LatLng | null): Venue {
 		driveThru: bool(
 			raw.attributes?.drive_through ?? raw.features?.services?.drive_through,
 		),
-		inStock: bool(raw.in_stock),
 		website: httpUrl(raw.website),
 		tel: raw.tel || undefined,
 		photos,
 		thumb:
 			photos[0]?.replace('/original/', '/300x300/') ??
 			THUMBS[index % THUMBS.length],
-		popular: raw.popular ?? [],
 	}
 }
 

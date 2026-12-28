@@ -1,6 +1,8 @@
 import { createContext, ReactNode, useContext, useMemo, useState } from 'react'
-import { LatLng, Origin, Venue } from './types'
+import { Origin, Venue } from './types'
 import { useVenues } from './utils/useData'
+import { useLocate } from './utils/useLocate'
+import { CURRENT_LOCATION } from './utils/venues'
 
 export type View = 'list' | 'map'
 
@@ -15,12 +17,23 @@ function useSearchState() {
 	const [view, setView] = useState<View>('list')
 	const [selectedId, setSelectedId] = useState<string | null>(null)
 	const [detailsOpen, setDetailsOpen] = useState(false)
-	const [stockVenue, setStockVenue] = useState<Venue | null>(null)
-	const [locateError, setLocateError] = useState('')
 
-	const { venues, center, loading, error, retry } = useVenues(origin)
+	const moveTo = (next: Origin) => {
+		setSelectedId(null)
+		setDetailsOpen(false)
+		setOriginState(next)
+	}
+	const { locating, ready, prompt, locate, cancel, dismissPrompt } = useLocate(
+		(point) => moveTo({ point, label: CURRENT_LOCATION }),
+	)
+	const setOrigin = (next: Origin) => {
+		cancel()
+		moveTo(next)
+	}
 
-	// A filter we have no data for would just empty the list, so it is disabled.
+	const { venues, center, loading, error, retry } = useVenues(origin, ready)
+
+	// A filter we have no data for would just empty the list, so it is hidden.
 	const hoursKnown = venues.some((v) => v.status !== 'unknown')
 	const driveThruKnown = venues.some((v) => v.driveThru !== undefined)
 
@@ -36,20 +49,13 @@ function useSearchState() {
 	)
 	const selected = visible.find((v) => v.id === selectedId) ?? null
 
-	const setOrigin = (next: Origin) => {
-		setSelectedId(null)
-		setDetailsOpen(false)
-		setLocateError('')
-		setOriginState(next)
-	}
-
 	const clearFilters = () => {
 		setOpenNow(false)
 		setDriveThru(false)
 		setRadius(25)
 	}
 
-	/** Select a venue that filters may currently be hiding (search, Order Ahead). */
+	/** Select a venue that filters may currently be hiding (picked from search). */
 	const reveal = (venue: Venue, details = false) => {
 		if (!visible.includes(venue)) {
 			setOpenNow(false)
@@ -60,23 +66,10 @@ function useSearchState() {
 		setDetailsOpen(details)
 	}
 
-	const locate = () => {
-		if (!navigator.geolocation) {
-			setLocateError('Your browser can’t share your location.')
-			return
-		}
-		navigator.geolocation.getCurrentPosition(
-			({ coords }) => {
-				const point: LatLng = { lat: coords.latitude, lng: coords.longitude }
-				setOrigin({ point, label: 'Current location' })
-			},
-			() => setLocateError('We couldn’t get your location. Search for a city instead.'),
-			{ timeout: 10000 },
-		)
-	}
-
 	return {
-		origin, setOrigin, locate, locateError,
+		origin, setOrigin,
+		usingLocation: origin.label === CURRENT_LOCATION,
+		locate, locating, prompt, dismissPrompt,
 		radius, setRadius,
 		openNow, setOpenNow, hoursKnown,
 		driveThru, setDriveThru, driveThruKnown,
@@ -86,7 +79,6 @@ function useSearchState() {
 		venues, visible, center, loading, error, retry,
 		selected, setSelectedId, reveal,
 		detailsOpen, setDetailsOpen,
-		stockVenue, setStockVenue,
 	}
 }
 

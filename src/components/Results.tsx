@@ -27,13 +27,7 @@ export default function Results({ isMobile }: { isMobile: boolean }) {
 		? 'Finding smoothies…'
 		: s.error
 			? 'No locations to show'
-			: `${count} location${count === 1 ? '' : 's'} near ${
-					'near' in s.origin && s.origin.near === 'Charlotte, NC'
-						? 'you'
-						: s.origin.label === 'Current location'
-							? 'you'
-							: s.origin.label
-				}`
+			: `${count} location${count === 1 ? '' : 's'} near ${s.usingLocation ? 'you' : s.origin.label}`
 
 	const onPointerUp = (e: PointerEvent) => {
 		if (dragStart.current === null) return

@@ -1,11 +1,11 @@
-import { ArrowForward } from '@mui/icons-material'
+import { GpsFixed } from '@mui/icons-material'
 import heroImage from '../assets/hero.webp'
 import heroMobile from '../assets/hero-mobile.webp'
-import { InfoTopic } from './InfoDialog'
+import { useSearch } from '../SearchContext'
 
-export function Logo() {
+function Logo() {
 	return (
-		<a className="logo" href="./" aria-label="Smoothies home">
+		<a className="logo" href={window.location.href} aria-label="Smoothies home">
 			<svg viewBox="0 0 60 26" aria-hidden="true">
 				<path d="M8 13l8 9M27 2l2 15M50 6l-9 13" />
 			</svg>
@@ -14,46 +14,16 @@ export function Logo() {
 	)
 }
 
-export function Swoosh() {
-	return (
-		<svg className="swoosh" viewBox="0 0 140 14" aria-hidden="true">
-			<path d="M3 11C40 3 92 2 137 5" />
-		</svg>
-	)
-}
-
-interface HeroProps {
-	isMobile: boolean
-	onInfo: (topic: InfoTopic) => void
-	onOrder: () => void
-}
-
-export default function Hero({ isMobile, onInfo, onOrder }: HeroProps) {
+export default function Hero({ isMobile }: { isMobile: boolean }) {
+	const { locate, locating, usingLocation } = useSearch()
 	return (
 		<header className="hero">
 			<div className="topbar">
 				<Logo />
-				{isMobile ? (
-					<button
-						className="round-btn hamburger"
-						aria-label="Open menu"
-						onClick={() => onInfo('more')}>
-						<svg viewBox="0 0 20 16" aria-hidden="true">
-							<path d="M2 2h14M5 8h13M9 14h9" />
-						</svg>
+				{!isMobile && !usingLocation && (
+					<button className="btn primary" onClick={locate} disabled={locating}>
+						<GpsFixed /> {locating ? 'Finding you…' : 'Use my location'}
 					</button>
-				) : (
-					<nav aria-label="Main">
-						<button onClick={() => onInfo('menu')}>Menu</button>
-						<a href="#locations" aria-current="page">
-							Locations
-						</a>
-						<button onClick={() => onInfo('story')}>Our Story</button>
-						<button onClick={() => onInfo('contact')}>Contact</button>
-						<button className="btn primary" onClick={onOrder}>
-							Order Ahead <ArrowForward />
-						</button>
-					</nav>
 				)}
 			</div>
 			<div className="hero-copy">
@@ -69,12 +39,14 @@ export default function Hero({ isMobile, onInfo, onOrder }: HeroProps) {
 							Smoothies <em>Close By</em>
 						</h1>
 						<p>
-							Real ingredients.
+							Smoothie shops
 							<br />
-							Real people.
+							and juice bars,
 							<br />
-							More good days.
-							<Swoosh />
+							wherever you are.
+							<svg className="swoosh" viewBox="0 0 140 14" aria-hidden="true">
+								<path d="M3 11C40 3 92 2 137 5" />
+							</svg>
 						</p>
 					</>
 				)}

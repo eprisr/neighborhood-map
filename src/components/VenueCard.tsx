@@ -1,10 +1,11 @@
-import { useState } from 'react'
 import {
 	ChevronRight,
 	DirectionsCarOutlined,
 	ExpandLess,
+	LocalDrinkOutlined,
+	NearMeOutlined,
 	OpenInNew,
-	Place,
+	PhoneOutlined,
 	Schedule,
 } from '@mui/icons-material'
 import { useSearch } from '../SearchContext'
@@ -12,6 +13,7 @@ import { Venue } from '../types'
 import { directionsUrl, formatMiles, STATUS_LABEL } from '../utils/venues'
 
 export function StatusLine({ venue }: { venue: Venue }) {
+	if (venue.status === 'unknown') return null
 	return (
 		<span className={`status ${venue.status}`}>
 			<b>{STATUS_LABEL[venue.status]}</b>
@@ -20,7 +22,7 @@ export function StatusLine({ venue }: { venue: Venue }) {
 	)
 }
 
-export function VenueSummary({ venue }: { venue: Venue }) {
+function VenueSummary({ venue }: { venue: Venue }) {
 	return (
 		<>
 			<img src={venue.thumb} alt="" loading="lazy" />
@@ -34,100 +36,85 @@ export function VenueSummary({ venue }: { venue: Venue }) {
 	)
 }
 
-export function PopularItems({ venue }: { venue: Venue }) {
+/** The ways to reach a place that we actually have. */
+export function ContactFacts({ venue }: { venue: Venue }) {
 	return (
-		<ul className="popular">
-			{venue.popular.map((p) => (
-				<li key={p.name}>
-					<img src={p.image} alt="" />
-					{p.name}
+		<ul className="facts">
+			{venue.status !== 'unknown' && (
+				<li className={venue.status}>
+					<Schedule />
+					<span>
+						<b>{venue.status === 'open' ? 'Open now' : 'Closed'}</b>
+						{venue.hoursText}
+					</span>
 				</li>
-			))}
+			)}
+			{venue.driveThru !== undefined && (
+				<li className={venue.driveThru ? 'open' : ''}>
+					<DirectionsCarOutlined />
+					<span>
+						<b>Drive-thru</b>
+						{venue.driveThru ? 'Available' : 'Not available'}
+					</span>
+				</li>
+			)}
+			{venue.tel && (
+				<li>
+					<PhoneOutlined />
+					<a href={`tel:${venue.tel}`}>{venue.tel}</a>
+				</li>
+			)}
+			{venue.category && (
+				<li>
+					<LocalDrinkOutlined />
+					<span>{venue.category}</span>
+				</li>
+			)}
 		</ul>
 	)
 }
 
-const TABS = ['Overview', 'Menu', 'Photos'] as const
-
-function Expanded({ venue }: { venue: Venue }) {
-	const { setStockVenue } = useSearch()
-	const [tab, setTab] = useState<(typeof TABS)[number]>('Overview')
+export function Photos({ venue }: { venue: Venue }) {
+	if (!venue.photos.length) return null
 	return (
-		<div className="expanded">
-			<div className="tabs" role="group" aria-label={`${venue.name} details`}>
-				{TABS.map((t) => (
-					<button key={t} aria-pressed={t === tab} onClick={() => setTab(t)}>
-						{t}
-					</button>
-				))}
-			</div>
-			{tab === 'Overview' && (
-				<ul className="facts">
-					<li className={venue.status}>
-						<Schedule />
-						<span>
-							<b>{venue.status === 'open' ? 'Open now' : STATUS_LABEL[venue.status]}</b>
-							{venue.hoursText}
-						</span>
-					</li>
-					<li className={venue.driveThru ? 'open' : ''}>
-						<DirectionsCarOutlined />
-						<span>
-							<b>Drive-thru</b>
-							{venue.driveThru === undefined
-								? 'Unknown'
-								: venue.driveThru
-									? 'Available'
-									: 'Not available'}
-						</span>
-					</li>
-					<li>
-						<Place />
-						<span>{venue.address || 'Address unavailable'}</span>
-					</li>
-				</ul>
-			)}
-			{tab === 'Menu' &&
-				(venue.popular.length ? (
-					<PopularItems venue={venue} />
-				) : (
-					<p className="tab-note">
-						{venue.website ? (
-							<a href={venue.website} target="_blank" rel="noreferrer">
-								See the menu on their website
-							</a>
-						) : (
-							'No menu listed for this location.'
-						)}
-					</p>
-				))}
-			{tab === 'Photos' &&
-				(venue.photos.length ? (
-					<div className="photos">
-						{venue.photos.slice(0, 6).map((p) => (
-							<img
-								key={p}
-								src={p.replace('/original/', '/300x300/')}
-								alt={venue.name}
-								loading="lazy"
-							/>
-						))}
-					</div>
-				) : (
-					<p className="tab-note">No photos of this location yet.</p>
-				))}
-			<div className="actions">
+		<div className="photos">
+			{venue.photos.slice(0, 6).map((p) => (
+				<img
+					key={p}
+					src={p.replace('/original/', '/300x300/')}
+					alt={venue.name}
+					loading="lazy"
+				/>
+			))}
+		</div>
+	)
+}
+
+export function Actions({ venue }: { venue: Venue }) {
+	return (
+		<div className="actions">
+			<a
+				className="btn primary"
+				href={directionsUrl(venue)}
+				target="_blank"
+				rel="noreferrer">
+				<NearMeOutlined /> Get Directions
+			</a>
+			{venue.website ? (
 				<a
-					className="btn primary"
-					href={directionsUrl(venue)}
+					className="btn outline"
+					href={venue.website}
 					target="_blank"
 					rel="noreferrer">
-					Get Directions <OpenInNew />
+					Website <OpenInNew />
 				</a>
-				<button className="btn outline" onClick={() => setStockVenue(venue)}>
-					Still in stock?
-				</button>
-			</div>
+			) : (
+				venue.tel && (
+					<a className="btn outline" href={`tel:${venue.tel}`}>
+						<PhoneOutlined /> Call
+					</a>
+				)
+			)}
 		</div>
 	)
 }
@@ -172,7 +159,13 @@ export default function VenueCard({
 					</button>
 				)}
 			</div>
-			{open && <Expanded venue={venue} />}
+			{open && (
+				<div className="expanded">
+					<ContactFacts venue={venue} />
+					<Photos venue={venue} />
+					<Actions venue={venue} />
+				</div>
+			)}
 		</li>
 	)
 }

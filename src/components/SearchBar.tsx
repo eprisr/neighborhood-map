@@ -31,7 +31,7 @@ const ICONS = {
 }
 
 export default function SearchBar({ isMobile }: { isMobile: boolean }) {
-	const { origin, setOrigin, venues, reveal, locate, locateError } = useSearch()
+	const { origin, setOrigin, venues, reveal, locate } = useSearch()
 	const [text, setText] = useState('')
 	const [open, setOpen] = useState(false)
 	const [active, setActive] = useState(-1)
@@ -230,11 +230,6 @@ export default function SearchBar({ isMobile }: { isMobile: boolean }) {
 						{recent.map((s, i) => renderOption(s, matches.length + i))}
 					</ul>
 				</div>
-			)}
-			{locateError && (
-				<p className="locate-error" role="alert">
-					{locateError}
-				</p>
 			)}
 		</div>
 	)

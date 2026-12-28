@@ -5,17 +5,14 @@ import { RADIUS_OPTIONS } from '../utils/venues'
 interface ToggleProps {
 	label: string
 	on: boolean
-	known: boolean
 	onChange: (on: boolean) => void
 }
 
-function Toggle({ label, on, known, onChange }: ToggleProps) {
+function Toggle({ label, on, onChange }: ToggleProps) {
 	return (
 		<button
 			className={`chip ${on ? 'on' : ''}`}
 			aria-pressed={on}
-			disabled={!known && !on}
-			title={known ? undefined : `${label} information isn’t available here`}
 			onClick={() => onChange(!on)}>
 			{label}
 			{on && <Close />}
@@ -40,18 +37,12 @@ export default function Filters() {
 				</select>
 				<KeyboardArrowDown />
 			</label>
-			<Toggle
-				label="Open now"
-				on={s.openNow}
-				known={s.hoursKnown}
-				onChange={s.setOpenNow}
-			/>
-			<Toggle
-				label="Drive-thru"
-				on={s.driveThru}
-				known={s.driveThruKnown}
-				onChange={s.setDriveThru}
-			/>
+			{s.hoursKnown && (
+				<Toggle label="Open now" on={s.openNow} onChange={s.setOpenNow} />
+			)}
+			{s.driveThruKnown && (
+				<Toggle label="Drive-thru" on={s.driveThru} onChange={s.setDriveThru} />
+			)}
 			<div className="segmented" role="group" aria-label="View">
 				{(['list', 'map'] as const).map((v) => (
 					<button
