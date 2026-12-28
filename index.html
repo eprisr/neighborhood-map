@@ -10,7 +10,8 @@
       manifest.json provides metadata used when your web app is added to the
       homescreen on Android. See https://developers.google.com/web/fundamentals/web-app-manifest/
     -->
-  <link rel="manifest" href="/manifest.json">
+  <!-- Send cookies, or password-protected previews refuse the manifest. -->
+  <link rel="manifest" href="/manifest.json" crossorigin="use-credentials">
 
   <title>Smoothies | Good smoothies close by</title>
 </head>

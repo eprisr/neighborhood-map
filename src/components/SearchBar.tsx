@@ -123,7 +123,13 @@ export default function SearchBar({ isMobile }: { isMobile: boolean }) {
 			const exact = matches.find(
 				(m) => m.title.toLowerCase() === typed.toLowerCase(),
 			)
-			choose(exact ?? matches[matches.length - 1])
+			// "smoothie king" means the nearest one, not a place called that.
+			const named = matches.find(
+				(m) =>
+					m.kind === 'venue' &&
+					m.title.toLowerCase().includes(typed.toLowerCase()),
+			)
+			choose(exact ?? named ?? matches[matches.length - 1])
 		}
 	}
 

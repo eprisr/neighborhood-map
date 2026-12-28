@@ -11,10 +11,12 @@ class SearchError extends Error {}
 async function searchPlaces(params: Record<string, string>, signal: AbortSignal) {
 	const res = await fetch(`/api/places?${new URLSearchParams(params)}`, { signal })
 	if (!res.ok) {
+		const body = await res.json().catch(() => null)
+		console.error(`Place search failed (${res.status})`, body?.error ?? '')
 		throw new SearchError(
-			res.status >= 500
-				? 'Something went wrong on our end. Please try again shortly.'
-				: 'We couldn’t find that place. Try a city and state, like Charlotte, NC.',
+			res.status === 400 || res.status === 404
+				? 'We couldn’t find that place. Try a city and state, like Charlotte, NC.'
+				: 'Something went wrong on our end. Please try again shortly.',
 		)
 	}
 	return res.json()
@@ -62,7 +64,7 @@ export function useVenues(origin: Origin, ready: boolean) {
 			})
 			.catch((err) => {
 				if (controller.signal.aborted) return
-				console.error(err)
+				if (!(err instanceof SearchError)) console.error(err)
 				setVenues([])
 				setError(
 					err instanceof SearchError

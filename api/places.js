@@ -24,7 +24,7 @@ function isSmoothiePlace(place) {
 function search(url) {
 	return fetch(url, {
 		headers: {
-			Authorization: `Bearer ${process.env.FOURSQUARE_API_KEY}`,
+			Authorization: `Bearer ${process.env.FOURSQUARE_API_KEY.trim()}`,
 			'X-Places-Api-Version': FOURSQUARE_API_VERSION,
 			Accept: 'application/json',
 		},
@@ -32,6 +32,12 @@ function search(url) {
 }
 
 export default async function handler(req, res) {
+	if (!process.env.FOURSQUARE_API_KEY?.trim()) {
+		console.error('FOURSQUARE_API_KEY is not set for this environment')
+		res.status(500).json({ error: 'FOURSQUARE_API_KEY is not set' })
+		return
+	}
+
 	const { near, ll, radius, query } = req.query
 	// With a `query` this looks up any place, for search suggestions.
 	// Without one it is the smoothie search the map is built on.
@@ -60,6 +66,16 @@ export default async function handler(req, res) {
 			}
 		}
 		if (!fsqRes?.ok) fsqRes = await search(url)
+
+		// Bad key, no access or out of quota: our problem, not the visitor's search.
+		if ([401, 402, 403, 429].includes(fsqRes.status)) {
+			const detail = await fsqRes.text()
+			console.error(`Foursquare refused the request (${fsqRes.status}):`, detail)
+			res.status(502).json({
+				error: `Foursquare refused the request (${fsqRes.status})`,
+			})
+			return
+		}
 
 		const data = await fsqRes.json()
 		if (!suggesting && Array.isArray(data.results)) {
