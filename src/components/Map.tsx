@@ -1,147 +1,146 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
 	AdvancedMarker,
-	AdvancedMarkerRef,
-	InfoWindow,
 	Map,
-	Pin,
 	useMap,
 } from '@vis.gl/react-google-maps'
-import * as markerclusterer from '@googlemaps/markerclusterer'
+import { Add, ChevronRight, Fullscreen, GpsFixed, Remove } from '@mui/icons-material'
+import { useSearch } from '../SearchContext'
 import { Venue } from '../types'
-import { SearchContext } from '../SearchContext'
-
-interface MapProps {
-	center: { lng: number; lat: number }
-}
-const { MarkerClusterer } = markerclusterer
+import { formatMiles, STATUS_LABEL } from '../utils/venues'
+import CupPin, { Legend } from './CupPin'
 
 const MAP_ID = import.meta.env.VITE_MAP_ID_DEMO
 
-function GoogleMap({ center }: MapProps) {
+const MIN_ZOOM = 3
+const MAX_ZOOM = 18
+
+const zoomForRadius = (miles: number) =>
+	miles <= 5 ? 12 : miles <= 10 ? 11 : miles <= 25 ? 10 : 9
+
+function Marker({ venue, selected }: { venue: Venue; selected: boolean }) {
+	return (
+		<span className={`marker ${selected ? 'selected' : ''}`}>
+			{selected && (
+				<span className="callout">
+					<CupPin status={venue.status} />
+					<span>
+						<strong>{venue.name}</strong>
+						<small>
+							{[
+								formatMiles(venue.miles),
+								venue.status !== 'unknown' && STATUS_LABEL[venue.status],
+							]
+								.filter(Boolean)
+								.join(' · ')}
+						</small>
+					</span>
+					<ChevronRight />
+				</span>
+			)}
+			<CupPin status={venue.status} />
+		</span>
+	)
+}
+
+interface LayerProps {
+	zoom: number
+	setZoom: (zoom: number) => void
+	onPick: (venue: Venue) => void
+}
+
+function MapLayer({ zoom, setZoom, onPick }: LayerProps) {
 	const map = useMap()
-	const { results, result, setResult } = useContext(SearchContext)
-	const [markers, setMarkers] = useState<
-		Record<string, google.maps.marker.AdvancedMarkerElement>
-	>({})
-	const [selectedResultKey, setSelectedResultKey] = useState<string | null>('')
+	const { center, visible, selected, usingLocation } = useSearch()
 
+	useEffect(() => map?.panTo(center), [map, center])
 	useEffect(() => {
-		closeInfoWindow()
-		if (!map) return
-		map.panTo(center)
-	}, [center])
-
-	useEffect(() => {
-		if (result.result) setSelectedResultKey(result.result.fsq_place_id)
-	}, [result])
-
-	const clusterer = useMemo(() => {
-		if (!map) return null
-		return new MarkerClusterer({ map })
-	}, [map])
-
-	useEffect(() => {
-		if (!clusterer) return
-
-		clusterer.clearMarkers()
-		clusterer.addMarkers(Object.values(markers))
-	}, [clusterer, markers])
-
-	const setMarkerRef = useCallback(
-		(marker: AdvancedMarkerRef, key: Venue['fsq_place_id']) => {
-			setMarkers((markers) => {
-				if ((marker && markers[key]) || (!marker && !markers[key]))
-					return markers
-
-				if (marker) {
-					return { ...markers, [key]: marker }
-				} else {
-					const { [key]: _, ...newMarkers } = markers
-
-					return newMarkers
-				}
-			})
-		},
-		[],
-	)
-
-	const selectedResult = useMemo(
-		() =>
-			results && selectedResultKey
-				? results.find((r) => r.fsq_place_id === selectedResultKey)
-				: null,
-		[results, selectedResultKey],
-	)
-
-	const closeInfoWindow = useCallback(() => {
-		setSelectedResultKey(null)
-	}, [])
-
-	const clickMarker = useCallback(
-		(venue: Venue) => {
-			setSelectedResultKey(venue.fsq_place_id)
-			setResult({ result: venue })
-
-			if (!map) return
-			map.panTo({ lat: venue.latitude, lng: venue.longitude })
-		},
-		[],
-	)
+		if (selected) map?.panTo(selected.position)
+	}, [map, selected])
 
 	return (
-		<Map defaultZoom={10} defaultCenter={center} mapId={MAP_ID}>
-			{results &&
-				results.map((venue) => (
-					<MapMarker
-						key={venue.fsq_place_id}
-						venue={venue}
-						onClick={clickMarker}
-						setMarkerRef={setMarkerRef}
-					/>
-				))}
-
-			{selectedResultKey && (
-				<InfoWindow
-					anchor={markers[selectedResultKey]}
-					onCloseClick={closeInfoWindow}>
-					<h2>INFOWINDOW</h2>
-					{selectedResult?.name}
-				</InfoWindow>
+		<Map
+			defaultCenter={center}
+			zoom={zoom}
+			onZoomChanged={(e) => setZoom(e.detail.zoom)}
+			minZoom={MIN_ZOOM}
+			maxZoom={MAX_ZOOM}
+			mapId={MAP_ID || 'DEMO_MAP_ID'}
+			gestureHandling="greedy"
+			disableDefaultUI
+			clickableIcons={false}>
+			{usingLocation && (
+				<AdvancedMarker position={center} title="You are here">
+					<span className="you" />
+				</AdvancedMarker>
 			)}
+			{visible.map((v) => (
+				<AdvancedMarker
+					key={v.id}
+					position={v.position}
+					title={v.name}
+					zIndex={selected?.id === v.id ? 1000 : undefined}
+					onClick={() => onPick(v)}>
+					<Marker venue={v} selected={selected?.id === v.id} />
+				</AdvancedMarker>
+			))}
 		</Map>
 	)
 }
 
-export default GoogleMap
+export default function GoogleMap({ isMobile }: { isMobile: boolean }) {
+	const s = useSearch()
+	const panel = useRef<HTMLElement>(null)
+	const [zoom, setZoom] = useState(() => zoomForRadius(s.radius))
 
-interface MapMarkerProps {
-	venue: Venue
-	onClick: (venue: any, ev: any) => void
-	setMarkerRef: (marker: any, key: any) => void
-}
+	useEffect(() => {
+		setZoom(zoomForRadius(s.radius))
+	}, [s.radius, s.center])
 
-const MapMarker = ({ venue, onClick, setMarkerRef }: MapMarkerProps) => {
-	const handleMarkerClick = useCallback(
-		(ev: google.maps.marker.AdvancedMarkerClickEvent) => onClick(venue, ev),
-		[onClick, venue],
-	)
-	const ref = useCallback(
-		(marker: AdvancedMarkerRef) => {
-			setMarkerRef(marker, venue.fsq_place_id)
-		},
-		[setMarkerRef, venue.fsq_place_id],
-	)
+	// First click highlights; clicking the highlighted pin or its callout opens it.
+	const onPick = (v: Venue) => {
+		const again = s.selected?.id === v.id
+		if (again && !isMobile) s.setView('list')
+		s.reveal(v, again)
+	}
+
+	const step = (by: number) =>
+		setZoom((z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(z) + by)))
+
+	const toggleFullscreen = () => {
+		if (document.fullscreenElement) document.exitFullscreen()
+		else panel.current?.requestFullscreen?.().catch(() => {})
+	}
 
 	return (
-		<AdvancedMarker
-			ref={ref}
-			position={{
-				lat: venue.latitude,
-				lng: venue.longitude,
-			}}
-			onClick={handleMarkerClick}>
-			<Pin />
-		</AdvancedMarker>
+		<section className="map" ref={panel} aria-label="Map of locations">
+			<MapLayer zoom={zoom} setZoom={setZoom} onPick={onPick} />
+			{s.hoursKnown && <Legend />}
+			{!isMobile && (
+				<button
+					className="map-btn fullscreen"
+					aria-label="Toggle full screen map"
+					onClick={toggleFullscreen}>
+					<Fullscreen />
+				</button>
+			)}
+			<div className="map-controls">
+				<button
+					className="map-btn round"
+					aria-label="Use my location"
+					disabled={s.locating}
+					onClick={s.locate}>
+					<GpsFixed />
+				</button>
+				<div className="zoom">
+					<button aria-label="Zoom in" onClick={() => step(1)}>
+						<Add />
+					</button>
+					<button aria-label="Zoom out" onClick={() => step(-1)}>
+						<Remove />
+					</button>
+				</div>
+			</div>
+		</section>
 	)
 }

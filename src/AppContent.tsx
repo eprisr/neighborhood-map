@@ -1,43 +1,33 @@
-import { useState, useEffect, useContext } from 'react'
-import Sidebar from './components/Sidebar'
-import './App.css'
-import { Box, CssBaseline, Toolbar } from '@mui/material'
+import { useMediaQuery } from '@mui/material'
+import { useSearch } from './SearchContext'
 import MapsProvider from './MapsProvider'
-import { SearchContext } from './SearchContext'
+import Filters from './components/Filters'
+import Hero from './components/Hero'
+import LocationPrompt from './components/LocationPrompt'
+import Results from './components/Results'
+import Search from './components/Search'
+import VenueSheet from './components/VenueSheet'
 
 function AppContent() {
-	const { locations, dataComplete } = useContext(SearchContext)
-
-	const [center, setCenter] = useState<{ lat: number; lng: number }>({
-		lat: 41.85003,
-		lng: -87.65005,
-	})
-
-	useEffect(() => {
-		if (locations[0] !== undefined) {
-			const lat = locations[0].latitude
-			const lng = locations[0].longitude
-			setCenter({ lat, lng })
-		}
-	}, [locations])
+	const isMobile = useMediaQuery('(max-width: 899px)', { noSsr: true })
+	const { view } = useSearch()
 
 	return (
-		<Box sx={{ display: 'flex' }}>
-			<CssBaseline />
-			<Sidebar />
-			{dataComplete && (
-				<Box
-					component="main"
-					sx={{
-						flexGrow: 1,
-						width: { md: `calc(100vw - 240px)` },
-						height: '100vh',
-					}}>
-					<Toolbar sx={{ display: { md: 'none' } }} />
-					<MapsProvider center={center} />
-				</Box>
-			)}
-		</Box>
+		<div className={`app view-${view}`}>
+			<Hero isMobile={isMobile} />
+			<main>
+				<div className="toolbar">
+					<Search isMobile={isMobile} />
+					<Filters />
+				</div>
+				<div className="content">
+					<Results isMobile={isMobile} />
+					<MapsProvider isMobile={isMobile} />
+				</div>
+			</main>
+			{isMobile && <VenueSheet />}
+			<LocationPrompt />
+		</div>
 	)
 }
 

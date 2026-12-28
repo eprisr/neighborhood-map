@@ -1,41 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import Swal from 'sweetalert2';
+import { MapOutlined } from '@mui/icons-material'
 
 function MapError() {
-	const [timeout, setTimeout] = useState(null);
-	const [error, setError] = useState(null);
-
-	useEffect(() => {
-		let timeout = window.setTimeout(showAlert, 5000);
-		let error = window.setTimeout(showError, 15000)
-		setState({timeout});
-		setState({error});
-	})
-
-	componentWillUnmount = () => {
-		window.clearTimeout(timeout);
-		window.clearTimeout(error);
-	}
-
-	const showAlert = () => {
-		Swal({
-			text: 'This is Taking Awhile...'
-		});
-	}
-
-	const showError = () => {
-		Swal({
-			title: 'Error!',
-			text: 'Connection Timed Out. Try Again.',
-			icon: 'error'
-		});
-	}
-
-	return(
-		<div>
-			Loading...
-		</div>
+	return (
+		<section className="map map-error" role="alert">
+			<MapOutlined />
+			<h2>We couldn’t load the map</h2>
+			<p>You can still browse the list and get directions.</p>
+			<button className="btn outline" onClick={() => window.location.reload()}>
+				Reload page
+			</button>
+		</section>
 	)
 }
 
-export default MapError;
+export default MapError
