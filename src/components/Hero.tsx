@@ -1,6 +1,5 @@
 import { GpsFixed } from '@mui/icons-material'
-import heroImage from '../assets/hero.webp'
-import heroMobile from '../assets/hero-mobile.webp'
+import heroImage from '../assets/hero-coconut.webp'
 import { useSearch } from '../SearchContext'
 
 function Logo() {
@@ -51,7 +50,16 @@ export default function Hero({ isMobile }: { isMobile: boolean }) {
 					</>
 				)}
 			</div>
-			<img className="hero-art" src={isMobile ? heroMobile : heroImage} alt="" />
+			<img className="hero-art" src={heroImage} alt="" />
+			<p className="credit">
+				Photo by{' '}
+				<a
+					href="https://unsplash.com/photos/sliced-lemon-on-brown-bread-63jVvJAIfpI"
+					target="_blank"
+					rel="noreferrer">
+					Tangerine Newt
+				</a>
+			</p>
 		</header>
 	)
 }

@@ -155,11 +155,18 @@ h1 em { display: block; font-style: normal; color: var(--pink); }
 .swoosh path { fill: none; stroke: var(--yellow); stroke-width: 4; stroke-linecap: round; }
 .hero-art {
 	position: absolute;
-	right: 12px;
-	bottom: 0;
-	width: 452px;
-	mix-blend-mode: multiply;
+	right: 150px;
+	bottom: -26px;
+	width: 366px;
 	pointer-events: none;
+}
+.credit {
+	position: absolute;
+	z-index: 2;
+	right: 18px;
+	bottom: 10px;
+	font-size: 12px;
+	color: var(--muted);
 }
 
 /* ---------- Toolbar ---------- */
@@ -526,7 +533,7 @@ h1 em { display: block; font-style: normal; color: var(--pink); }
 	.search { flex-basis: 100%; }
 	.segmented { margin-left: auto; }
 	.filters { flex: 1; }
-	.hero-art { width: 380px; }
+	.hero-art { right: 130px; }
 }
 @media (min-width: 900px) and (max-width: 1080px) {
 	.hero-copy p { display: none; }
@@ -549,7 +556,8 @@ h1 em { display: block; font-style: normal; color: var(--pink); }
 	.logo svg { left: 32px; width: 44px; }
 	.hero-copy { padding: 10px 20px 0; }
 	h1 { font-size: 46px; }
-	.hero-art { right: 0; width: 166px; }
+	.hero-art { right: 0; bottom: 0; width: 160px; }
+	.credit { right: auto; left: 20px; bottom: 7px; font-size: 11px; }
 
 	main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 	.toolbar {
@@ -648,6 +656,11 @@ h1 em { display: block; font-style: normal; color: var(--pink); }
 	.sheet-body .facts { margin-bottom: 8px; padding: 18px 0; }
 	.sheet-body .photos { margin: 0 -20px; padding: 0 20px; }
 }
+@media (max-width: 359px) {
+	h1 { font-size: 40px; }
+	.hero-art { right: -34px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after { animation: none !important; transition: none !important; }
 }

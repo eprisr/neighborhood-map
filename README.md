@@ -31,6 +31,8 @@ in Charlotte, NC otherwise.
 `isSmoothiePlace` there to widen or tighten what counts.
 
 # RESOURCES
+- Hero Image
+Tangerine Newt on Unsplash: https://unsplash.com/photos/sliced-lemon-on-brown-bread-63jVvJAIfpI
 - Map Setup
 google-maps-react by FullStackReact
 NPMJS: https://www.npmjs.com/package/google-maps-react
